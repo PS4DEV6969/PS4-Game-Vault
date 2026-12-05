@@ -1,0 +1,2 @@
+BUILD STATUS: SOURCE PACKAGE ONLY
+The PS4-specific executable and installable PKG were not generated in this environment because the OpenOrbis PS4 toolchain and target SDL2 library are not installed here. Do not treat this ZIP as an installable PS4 package.
