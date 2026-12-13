@@ -79,7 +79,7 @@ jobs:
           set -euo pipefail
           mkdir -p sce_module
           for module in libc.prx libSceFios2.prx; do
-            found="$(find "$OO_PS4_TOOLCHAIN/bin/data" -type f -name "$module" -print -quit || true)"
+            found="$(find "$OO_PS4_TOOLCHAIN" -type f -name "$module" -print -quit || true)"
             if [ -n "$found" ]; then
               cp "$found" "sce_module/$module"
               echo "Staged $module"
