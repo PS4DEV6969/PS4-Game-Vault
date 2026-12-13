@@ -1,0 +1,30 @@
+name: Source validation
+
+on:
+  push:
+    branches: [main, "organize/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify project structure
+        run: make check
+
+      - name: Create source archive
+        run: make source-archive
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS4-Game-Vault-source
+          path: dist/PS4-Game-Vault-source.zip
+          if-no-files-found: error

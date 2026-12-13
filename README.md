@@ -1,43 +1,58 @@
-# PS4 Game Vault v0.1 (source project)
+# PS4 Game Vault
 
-A native PS4 homebrew **interface shell** for GoldHEN users. This first milestone provides a controller-navigable SDL2 dashboard and an app-data free-space query where the SDL2 port exposes a writable preference directory.
+PS4 Game Vault is a native homebrew project for GoldHEN-enabled PS4 systems. The current codebase is an **SDL2 dashboard prototype**, not a finished game-backup utility.
 
-## Important: what this build is and is not
+## Current state
 
-- This is source code, **not a precompiled `.pkg`**.
-- It has not been compiled or tested on a PS4. A compatible OpenOrbis toolchain and SDL2 library for that toolchain are required.
-- The menu entries for disc dumping, installed-game backup, FPKG creation, PKG installation, updates/DLC, and save backup are currently placeholders. They do not access or modify game data.
-- No retail licenses are copied, altered, or generated. Use only backups and content you are authorized to preserve.
-- Do not install a package produced from an unverified build. Test homebrew at your own risk and keep ordinary PS4 backups.
+- The v0.1 dashboard source is organized under `src/`.
+- The PS4 application icon is stored at `sce_sys/icon0.png`.
+- The menu currently displays planned tools; backup, package-building, package-installation, update/DLC, and save-data functions are **not implemented**.
+- No retail game licenses are copied, altered, or generated.
+- The repository's GitHub Actions workflow checks the source layout and creates a source archive. It does **not** compile a PS4 executable or produce an installable PKG.
 
-## Build environment
+## Repository layout
 
-Use the OpenOrbis PS4 Toolchain and its SDL2 sample/library setup. The OpenOrbis toolchain is available at:
-
-https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain
-
-Set `OO_PS4_TOOLCHAIN` to the extracted toolchain directory. Ensure the SDL2 headers and `libSDL2` for the OpenOrbis target are present in that toolchain. Then run:
-
-```sh
-make
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── build.yml
+├── archive/
+│   └── source-archives/
+│       └── PS4_Game_Vault_v0.1_source.zip
+├── docs/
+│   └── PROJECT_STRUCTURE.md
+├── sce_sys/
+│   └── icon0.png
+├── src/
+│   └── main.cpp
+├── BUILD_STATUS.txt
+├── Makefile
+└── README.md
 ```
 
-The Makefile follows the OpenOrbis sample packaging flow and is a starting point; toolchain versions can differ, so the first build may require adjustments. Output package name is based on the content ID in the Makefile.
+## Build and checks
 
-## Controls
+Run the repository checks and create a source-only archive:
+
+```sh
+make check
+make source-archive
+```
+
+The archive is written to `dist/PS4-Game-Vault-source.zip`.
+
+A real PS4 build still requires a compatible OpenOrbis PS4 toolchain and an SDL2 library built for that target. Those target-specific build steps are not claimed to work until they are configured and verified with an actual successful build log.
+
+## Controls in the current prototype
 
 - D-pad up/down: move through the menu
-- Cross / A: select the highlighted item (currently shows its status)
+- Cross / A: select the highlighted item (currently displays its status)
 - Circle / B: return to the main-menu status
 - Options / Start: refresh the storage summary
 
-## v0.1 test checklist
+## Safety and scope
 
-1. Confirm the app launches and displays the dashboard.
-2. Confirm D-pad navigation and Cross/Circle controls work.
-3. Open Storage Manager and confirm whether the app-data path can be queried.
-4. Report any crash, blank screen, build error, or controller issue with a photo or exact error text.
+Use only content you are authorized to back up. The current prototype does not access protected game or disc data. Do not install packages from unverified builds; keep ordinary console backups before testing homebrew.
 
-## Next development milestone
-
-After the shell is confirmed working on the target console, implement a safe library/catalogue and verified storage handling. Disc/game dumping and FPKG packaging require separate, firmware-tested integration; they are deliberately not represented as working features in this prototype.
+See [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) for the project organization and development boundaries.
