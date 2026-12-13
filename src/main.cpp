@@ -17,6 +17,8 @@ static SDL_Window* gWindow = nullptr;
 static SDL_Renderer* gRenderer = nullptr;
 static int selected = 0;
 static bool running = true;
+static bool leftStickUp = false;
+static bool leftStickDown = false;
 static std::string statusLine = "Welcome. Use D-pad to navigate; X to select; O to go back.";
 static const char* menuItems[] = {
     "GAME LIBRARY", "DISC BACKUP", "INSTALLED GAME BACKUP", "FPKG BUILDER",
@@ -41,30 +43,57 @@ static const Glyph font[] = {
 {'6',{14,16,16,30,17,17,14}},{'7',{31,1,2,4,8,8,8}},{'8',{14,17,17,14,17,17,14}},
 {'9',{14,17,17,15,1,1,14}},{'.',{0,0,0,0,0,12,12}},{':',{0,12,12,0,12,12,0}},
 {'-',{0,0,0,31,0,0,0}},{'/',{1,2,2,4,8,8,16}},{' ',{0,0,0,0,0,0,0}},
-{'(',{2,4,8,8,8,4,2}},{')',{8,4,2,2,2,4,8}},{'+',{0,4,4,31,4,4,0}}
+{'(',{2,4,8,8,8,4,2}},{')',{8,4,2,2,2,4,8}},{'+',{0,4,4,31,4,4,0}},
+{'\'',{4,4,8,0,0,0,0}},{';',{0,12,12,0,12,12,8}}
 };
 static const Glyph* findGlyph(char c) {
     if(c>='a' && c<='z') c = char(c-'a'+'A');
     for(unsigned i=0;i<sizeof(font)/sizeof(font[0]);++i) if(font[i].c==c) return &font[i];
-    return &font[sizeof(font)/sizeof(font[0])-1];
+    for(unsigned i=0;i<sizeof(font)/sizeof(font[0]);++i) if(font[i].c==' ') return &font[i];
+    return &font[0];
 }
 static void rect(int x,int y,int w,int h, SDL_Color c) {
     SDL_SetRenderDrawColor(gRenderer,c.r,c.g,c.b,c.a); SDL_Rect r{x,y,w,h}; SDL_RenderFillRect(gRenderer,&r);
 }
-static void text(int x,int y,const std::string& s,int scale,SDL_Color c) {
-    SDL_SetRenderDrawColor(gRenderer,c.r,c.g,c.b,c.a);
-    int ox=x;
+static void drawTextLine(int x,int y,const std::string& s,int scale) {
     for(char ch:s) {
         const Glyph* g=findGlyph(ch);
         for(int row=0;row<7;++row) for(int col=0;col<5;++col)
             if(g->rows[row] & (1<<(4-col))) { SDL_Rect r{x+col*scale,y+row*scale,scale,scale}; SDL_RenderFillRect(gRenderer,&r); }
         x += 6*scale;
-        if(x-ox > 1700) break;
     }
+}
+static void text(int x,int y,const std::string& s,int scale,SDL_Color c,int maxWidth=1700) {
+    SDL_SetRenderDrawColor(gRenderer,c.r,c.g,c.b,c.a);
+    const size_t maxChars = maxWidth > 0 ? (size_t)(maxWidth/(6*scale)) : s.size();
+    std::string line, word;
+    auto flushLine = [&]() {
+        if(!line.empty()) drawTextLine(x,y,line,scale);
+        y += 9*scale;
+        line.clear();
+    };
+    auto addWord = [&]() {
+        if(word.empty()) return;
+        if(!line.empty() && line.size()+1+word.size()>maxChars) flushLine();
+        if(!line.empty()) line += ' ';
+        // Break unusually long words rather than allowing them off-screen.
+        for(char ch:word) {
+            if(line.size()>=maxChars) flushLine();
+            line += ch;
+        }
+        word.clear();
+    };
+    for(char ch:s) {
+        if(ch=='\n') { addWord(); flushLine(); }
+        else if(ch==' ' || ch=='\t') addWord();
+        else word += ch;
+    }
+    addWord();
+    if(!line.empty()) drawTextLine(x,y,line,scale);
 }
 static bool ensureVaultFolder(std::string& out) {
     // SDL_GetPrefPath resolves to the app's writable per-title data area on supported ports.
-    char* p = SDL_GetPrefPath("OpenAI", "GameVault");
+    char* p = SDL_GetPrefPath("PS4DEV6969", "PS4GameVault");
     if(!p) return false;
     out = p; SDL_free(p);
     return true;
@@ -83,7 +112,7 @@ static void showSelection() {
     switch(selected) {
       case 0: statusLine="LIBRARY VIEW IS PLANNED; GAME METADATA SCAN IS NOT ENABLED IN V0.1."; break;
       case 1: statusLine="DISC DUMPING IS NOT ENABLED IN V0.1; NO DISC DATA WILL BE READ."; break;
-      case 2: statusLine="INSTALLED-GAME BACKUP NEEDS VERIFIED GOLdHEN ACCESS INTEGRATION."; break;
+      case 2: statusLine="INSTALLED-GAME BACKUP NEEDS VERIFIED GOLDHEN ACCESS INTEGRATION."; break;
       case 3: statusLine="FPKG BUILDING REQUIRES A VERIFIED DUMP AND PACKAGE PIPELINE."; break;
       case 4: statusLine="PKG INSTALLATION IS NOT ENABLED; USE THE CONSOLE'S TRUSTED INSTALLER."; break;
       case 5: statusLine="UPDATE AND DLC CATALOGUE IS A FUTURE MODULE."; break;
@@ -96,7 +125,7 @@ static void draw() {
     SDL_SetRenderDrawColor(gRenderer,8,12,24,255); SDL_RenderClear(gRenderer);
     rect(0,0,SW,112,{13,24,48,255});
     text(72,34,"PS4 GAME VAULT",6,{235,244,255,255});
-    text(74,132,"HOMEbrew BACKUP MANAGER  /  VERSION 0.1",3,{105,190,255,255});
+    text(74,132,"HOMEBREW BACKUP MANAGER  /  VERSION 0.1",3,{105,190,255,255});
     rect(64,194,1792,2,{38,73,115,255});
     // left menu
     rect(64,226,650,760,{15,25,45,255});
@@ -111,7 +140,7 @@ static void draw() {
     text(808,330,menuItems[selected],6,{245,248,255,255});
     rect(808,410,990,2,{38,73,115,255});
     text(808,462,"STATUS",3,{105,190,255,255});
-    text(808,515,statusLine,3,{210,222,240,255});
+    text(808,515,statusLine,3,{210,222,240,255},990);
     text(808,650,"V0.1 IS A TESTABLE INTERFACE SHELL.",3,{255,204,110,255});
     text(808,700,"NO GAME, DISC, LICENSE OR SAVE DATA IS MODIFIED.",3,{180,195,215,255});
     rect(64,1010,1792,2,{38,73,115,255});
@@ -149,6 +178,20 @@ int main(int, char**) {
                   case SDL_CONTROLLER_BUTTON_START: statusLine=storageSummary(); break;
                   default: break;
                 }
+            }
+            if(e.type==SDL_CONTROLLERAXISMOTION && e.caxis.axis==SDL_CONTROLLER_AXIS_LEFTY) {
+                const int value=e.caxis.value;
+                const bool nowUp=value < -16000;
+                const bool nowDown=value > 16000;
+                if(nowUp && !leftStickUp) {
+                    selected=(selected+MENU_COUNT-1)%MENU_COUNT;
+                    showSelection();
+                } else if(nowDown && !leftStickDown) {
+                    selected=(selected+1)%MENU_COUNT;
+                    showSelection();
+                }
+                leftStickUp=nowUp;
+                leftStickDown=nowDown;
             }
         }
         draw(); SDL_Delay(16);
