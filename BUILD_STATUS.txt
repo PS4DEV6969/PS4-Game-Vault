@@ -1,14 +1,22 @@
-BUILD STATUS: PS4 BUILD WORKFLOW CONFIGURED — NOT YET VERIFIED
+BUILD STATUS: PS4 ELF AND PKG BUILD SUCCESSFUL — CONSOLE TEST PENDING
 
-Configured:
-- OpenOrbis PS4 Toolchain v0.5.4 download in GitHub Actions.
-- PS4-target SDL2 compile and link commands based on the official OpenOrbis SDL2 sample.
-- eboot.bin generation and homebrew PKG packaging steps.
-- Build artifact upload for the PKG, eboot.bin, and intermediate ELF files.
+Verified on 2026-12-13:
+- GitHub Actions run completed successfully.
+- OpenOrbis PS4 Toolchain v0.5.4 and OpenOrbis SDL2 dependency downloaded.
+- PS4-target C++ compilation and linking completed.
+- eboot.bin generated.
+- Homebrew PKG created successfully.
+- Uploaded artifact contains:
+  - IV0000-GVLT00001_00-PS4GAMEVAULT0001.pkg
+  - eboot.bin
+  - build/gamevault.elf
+  - build/gamevault.oelf
 
-Still unverified:
-- No successful PS4-target compile/package run has been confirmed yet.
-- No generated package has been tested on a PS4.
-- SDL2 dashboard menu entries for backup, package operations, updates/DLC, and save backup remain placeholders.
+Not yet verified:
+- The application has not yet been installed or run on the target PS4.
+- Controller behavior, display behavior, and storage reporting still need console testing.
+- Disc backup, installed-game backup, FPKG creation, package installation, updates/DLC, and save backup remain placeholder menu entries.
 
-Only treat the PKG as available after the GitHub Actions build completes successfully. A successful CI build is not the same as a successful console test.
+Scope:
+- This is a homebrew dashboard prototype.
+- It does not implement retail disc decryption, license handling, or retail-game repackaging.
