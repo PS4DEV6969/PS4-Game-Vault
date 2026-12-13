@@ -7,9 +7,9 @@ CONTENT_ID  := IV0000-GVLT00001_00-PS4GAMEVAULT0001
 
 TOOLCHAIN   := $(OO_PS4_TOOLCHAIN)
 PKGTOOLS    := $(TOOLCHAIN)/bin/linux
-CC          := $(PKGTOOLS)/clang
-CXX         := $(PKGTOOLS)/clang++
-LD          := $(PKGTOOLS)/ld.lld
+CC          := $(TOOLCHAIN)/bin/clang
+CXX         := $(TOOLCHAIN)/bin/clang++
+LD          := $(TOOLCHAIN)/bin/ld.lld
 
 SRCDIR      := src
 BUILDDIR    := build

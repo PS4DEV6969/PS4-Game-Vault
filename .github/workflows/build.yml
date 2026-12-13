@@ -19,13 +19,14 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl make zip cmake git libicu66 libssl1.1
+            ca-certificates curl make zip cmake git libicu66 libssl1.1 \
+            clang-12 lld-12 llvm-12
           rm -rf /var/lib/apt/lists/*
 
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Download OpenOrbis PS4 toolchain v0.5.4
+      - name: Download OpenOrbis PS4 SDK v0.5.4 and configure LLVM
         shell: bash
         run: |
           set -euxo pipefail
@@ -36,24 +37,36 @@ jobs:
           tar -xzf /tmp/openorbis-toolchain.tar.gz -C "$HOME/openorbis"
           TOOLCHAIN_ROOT="$(dirname "$(find "$HOME/openorbis" -type f -name link.x -print -quit)")"
           test -n "$TOOLCHAIN_ROOT"
-          COMPILER_BIN="$TOOLCHAIN_ROOT/bin/linux"
-          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip create-fself create-gp4 PkgTool.Core; do
-            test -x "$COMPILER_BIN/$tool" || {
-              echo "Required OpenOrbis tool missing: $COMPILER_BIN/$tool"
-              find "$TOOLCHAIN_ROOT/bin" -maxdepth 3 -type f -printf '%p\n' | sort
+          PKGTOOLS="$TOOLCHAIN_ROOT/bin/linux"
+          for tool in create-fself create-gp4 PkgTool.Core; do
+            test -x "$PKGTOOLS/$tool" || {
+              echo "Required OpenOrbis packaging tool missing: $PKGTOOLS/$tool"
               exit 1
             }
           done
           test -f "$TOOLCHAIN_ROOT/lib/crt1.o"
-          # SDL-PS4's CMake toolchain expects compiler executables in TOOLCHAIN_ROOT/bin.
-          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip; do
-            ln -sf "$COMPILER_BIN/$tool" "$TOOLCHAIN_ROOT/bin/$tool"
+          # The OpenOrbis SDK archive contains headers, libraries and packaging
+          # tools; LLVM itself must be installed separately on Linux.
+          for tool in clang clang++; do
+            test -x "/usr/bin/${tool}-12"
           done
+          test -x /usr/bin/ld.lld-12
+          test -x /usr/bin/llvm-ar-12
+          test -x /usr/bin/llvm-ranlib-12
+          test -x /usr/bin/llvm-strip-12
+          mkdir -p "$TOOLCHAIN_ROOT/bin"
+          ln -sf /usr/bin/clang-12 "$TOOLCHAIN_ROOT/bin/clang"
+          ln -sf /usr/bin/clang++-12 "$TOOLCHAIN_ROOT/bin/clang++"
+          ln -sf /usr/bin/ld.lld-12 "$TOOLCHAIN_ROOT/bin/ld.lld"
+          ln -sf /usr/bin/llvm-ar-12 "$TOOLCHAIN_ROOT/bin/llvm-ar"
+          ln -sf /usr/bin/llvm-ranlib-12 "$TOOLCHAIN_ROOT/bin/llvm-ranlib"
+          ln -sf /usr/bin/llvm-strip-12 "$TOOLCHAIN_ROOT/bin/llvm-strip"
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
           echo "PS4_TOOLCHAIN_BIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
-          echo "OpenOrbis root: $TOOLCHAIN_ROOT"
-          "$COMPILER_BIN/clang" --version
-          "$COMPILER_BIN/clang++" --version
+          echo "OpenOrbis SDK root: $TOOLCHAIN_ROOT"
+          "$TOOLCHAIN_ROOT/bin/clang" --version
+          "$TOOLCHAIN_ROOT/bin/clang++" --version
+          "$TOOLCHAIN_ROOT/bin/clang++" --target=x86_64-pc-freebsd12-elf -fsyntax-only -x c++ /dev/null
 
       - name: Check out SDL2 PS4 port
         uses: actions/checkout@v4
@@ -70,7 +83,6 @@ jobs:
           cd SDL-PS4/orbis
           cmake --toolchain ../cmake/openorbis.cmake ..
           grep -E 'CMAKE_(C|CXX)_COMPILER:FILEPATH=' CMakeCache.txt
-          grep -E 'CMAKE_SYSTEM_NAME:|CMAKE_CROSSCOMPILING:' CMakeCache.txt || true
           make -j2
           test -f libSDL2.a
           mkdir -p "$OO_PS4_TOOLCHAIN/include/SDL2"
@@ -78,7 +90,7 @@ jobs:
           cp include/*.h "$OO_PS4_TOOLCHAIN/include/SDL2/"
           cp libSDL2.a "$OO_PS4_TOOLCHAIN/lib/libSDL2.a"
           file libSDL2.a
-          "$OO_PS4_TOOLCHAIN/bin/linux/llvm-ar" t "$OO_PS4_TOOLCHAIN/lib/libSDL2.a" | head
+          "$OO_PS4_TOOLCHAIN/bin/llvm-ar" t "$OO_PS4_TOOLCHAIN/lib/libSDL2.a" | head
 
       - name: Stage optional system modules
         shell: bash
