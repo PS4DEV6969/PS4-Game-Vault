@@ -19,7 +19,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl make zip clang lld libicu66 libssl1.1
+            ca-certificates curl make zip clang lld cmake git libicu66 libssl1.1
           rm -rf /var/lib/apt/lists/*
 
       - name: Check out source
@@ -28,22 +28,49 @@ jobs:
       - name: Download OpenOrbis PS4 toolchain v0.5.4
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           curl -fL --retry 3 \
             https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
             -o /tmp/openorbis-toolchain.tar.gz
           mkdir -p "$HOME/openorbis"
           tar -xzf /tmp/openorbis-toolchain.tar.gz -C "$HOME/openorbis"
           TOOLCHAIN_ROOT="$(dirname "$(find "$HOME/openorbis" -type f -name link.x -print -quit)")"
-          test -n "$TOOLCHAIN_ROOT"
-          test -f "$TOOLCHAIN_ROOT/include/SDL.h"
+          if [ -z "$TOOLCHAIN_ROOT" ]; then
+            echo "OpenOrbis link.x was not found after extraction."
+            find "$HOME/openorbis" -maxdepth 5 -type f | head -100
+            exit 1
+          fi
+          for tool in create-fself create-gp4 PkgTool.Core; do
+            test -x "$TOOLCHAIN_ROOT/bin/linux/$tool" || {
+              echo "Missing OpenOrbis tool: $TOOLCHAIN_ROOT/bin/linux/$tool"
+              find "$TOOLCHAIN_ROOT/bin" -maxdepth 3 -type f | head -100
+              exit 1
+            }
+          done
           test -f "$TOOLCHAIN_ROOT/lib/crt1.o"
-          test -x "$TOOLCHAIN_ROOT/bin/linux/create-fself"
-          test -x "$TOOLCHAIN_ROOT/bin/linux/create-gp4"
-          test -x "$TOOLCHAIN_ROOT/bin/linux/PkgTool.Core"
-          find "$TOOLCHAIN_ROOT/lib" -maxdepth 1 -iname '*SDL2*' -print -quit | grep -q .
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
           echo "OpenOrbis root: $TOOLCHAIN_ROOT"
+
+      - name: Check out SDL2 PS4 port
+        uses: actions/checkout@v4
+        with:
+          repository: bucanero/SDL-PS4
+          ref: ps4
+          path: SDL-PS4
+
+      - name: Build SDL2 for PS4
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p SDL-PS4/orbis
+          cd SDL-PS4/orbis
+          cmake --toolchain ../cmake/openorbis.cmake ..
+          make -j2
+          test -f libSDL2.a
+          mkdir -p "$OO_PS4_TOOLCHAIN/include/SDL2"
+          cp ../include/*.h "$OO_PS4_TOOLCHAIN/include/SDL2/"
+          cp include/*.h "$OO_PS4_TOOLCHAIN/include/SDL2/"
+          cp libSDL2.a "$OO_PS4_TOOLCHAIN/lib/libSDL2.a"
 
       - name: Stage optional system modules
         shell: bash
