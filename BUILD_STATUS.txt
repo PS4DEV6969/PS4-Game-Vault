@@ -1,2 +1,13 @@
-BUILD STATUS: SOURCE PACKAGE ONLY
-The PS4-specific executable and installable PKG were not generated in this environment because the OpenOrbis PS4 toolchain and target SDL2 library are not installed here. Do not treat this ZIP as an installable PS4 package.
+BUILD STATUS: ORGANIZED SOURCE PROTOTYPE
+
+Current milestone:
+- Source files are organized in the repository.
+- GitHub Actions validates the expected source layout and creates a source archive.
+- The SDL2 dashboard code remains a prototype.
+
+Not yet built or verified:
+- No PS4 ELF or installable PKG has been produced by this workflow.
+- No successful OpenOrbis/PS4-target SDL2 compilation has been recorded.
+- Backup, package creation/installation, update/DLC, and save-data menu entries remain placeholders.
+
+Do not treat the source archive or GitHub Actions artifact as an installable PS4 package.
