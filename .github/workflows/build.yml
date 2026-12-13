@@ -56,8 +56,12 @@ jobs:
             exit 1
           fi
           mkdir -p "$TOOLCHAIN_ROOT/include" "$TOOLCHAIN_ROOT/lib"
-          cp -a "$(dirname "$SDL_HEADER")/." "$TOOLCHAIN_ROOT/include/"
-          cp "$SDL_LIBRARY" "$TOOLCHAIN_ROOT/lib/libSDL2.a"
+          if [ "$(dirname "$SDL_HEADER")" != "$TOOLCHAIN_ROOT/include" ]; then
+            cp -a "$(dirname "$SDL_HEADER")/." "$TOOLCHAIN_ROOT/include/"
+          fi
+          if [ "$SDL_LIBRARY" != "$TOOLCHAIN_ROOT/lib/libSDL2.a" ]; then
+            cp "$SDL_LIBRARY" "$TOOLCHAIN_ROOT/lib/libSDL2.a"
+          fi
 
           test -f "$TOOLCHAIN_ROOT/include/SDL.h"
           test -f "$TOOLCHAIN_ROOT/lib/libSDL2.a"
