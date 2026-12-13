@@ -19,7 +19,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl make zip clang lld cmake git libicu66 libssl1.1
+            ca-certificates curl make zip cmake git libicu66 libssl1.1
           rm -rf /var/lib/apt/lists/*
 
       - name: Check out source
@@ -35,21 +35,25 @@ jobs:
           mkdir -p "$HOME/openorbis"
           tar -xzf /tmp/openorbis-toolchain.tar.gz -C "$HOME/openorbis"
           TOOLCHAIN_ROOT="$(dirname "$(find "$HOME/openorbis" -type f -name link.x -print -quit)")"
-          if [ -z "$TOOLCHAIN_ROOT" ]; then
-            echo "OpenOrbis link.x was not found after extraction."
-            find "$HOME/openorbis" -maxdepth 5 -type f | head -100
-            exit 1
-          fi
-          for tool in create-fself create-gp4 PkgTool.Core; do
-            test -x "$TOOLCHAIN_ROOT/bin/linux/$tool" || {
-              echo "Missing OpenOrbis tool: $TOOLCHAIN_ROOT/bin/linux/$tool"
-              find "$TOOLCHAIN_ROOT/bin" -maxdepth 3 -type f | head -100
+          test -n "$TOOLCHAIN_ROOT"
+          COMPILER_BIN="$TOOLCHAIN_ROOT/bin/linux"
+          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip create-fself create-gp4 PkgTool.Core; do
+            test -x "$COMPILER_BIN/$tool" || {
+              echo "Required OpenOrbis tool missing: $COMPILER_BIN/$tool"
+              find "$TOOLCHAIN_ROOT/bin" -maxdepth 3 -type f -printf '%p\n' | sort
               exit 1
             }
           done
           test -f "$TOOLCHAIN_ROOT/lib/crt1.o"
+          # SDL-PS4's CMake toolchain expects compiler executables in TOOLCHAIN_ROOT/bin.
+          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip; do
+            ln -sf "$COMPILER_BIN/$tool" "$TOOLCHAIN_ROOT/bin/$tool"
+          done
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
+          echo "PS4_TOOLCHAIN_BIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
           echo "OpenOrbis root: $TOOLCHAIN_ROOT"
+          "$COMPILER_BIN/clang" --version
+          "$COMPILER_BIN/clang++" --version
 
       - name: Check out SDL2 PS4 port
         uses: actions/checkout@v4
@@ -65,12 +69,16 @@ jobs:
           mkdir -p SDL-PS4/orbis
           cd SDL-PS4/orbis
           cmake --toolchain ../cmake/openorbis.cmake ..
+          grep -E 'CMAKE_(C|CXX)_COMPILER:FILEPATH=' CMakeCache.txt
+          grep -E 'CMAKE_SYSTEM_NAME:|CMAKE_CROSSCOMPILING:' CMakeCache.txt || true
           make -j2
           test -f libSDL2.a
           mkdir -p "$OO_PS4_TOOLCHAIN/include/SDL2"
           cp ../include/*.h "$OO_PS4_TOOLCHAIN/include/SDL2/"
           cp include/*.h "$OO_PS4_TOOLCHAIN/include/SDL2/"
           cp libSDL2.a "$OO_PS4_TOOLCHAIN/lib/libSDL2.a"
+          file libSDL2.a
+          "$OO_PS4_TOOLCHAIN/bin/linux/llvm-ar" t "$OO_PS4_TOOLCHAIN/lib/libSDL2.a" | head
 
       - name: Stage optional system modules
         shell: bash
@@ -78,7 +86,7 @@ jobs:
           set -euo pipefail
           mkdir -p sce_module
           for module in libc.prx libSceFios2.prx; do
-            found="$(find "$OO_PS4_TOOLCHAIN/bin/data" -type f -name "$module" -print -quit || true)"
+            found="$(find "$OO_PS4_TOOLCHAIN" -type f -name "$module" -print -quit || true)"
             if [ -n "$found" ]; then
               cp "$found" "sce_module/$module"
               echo "Staged $module"
@@ -88,7 +96,7 @@ jobs:
           done
 
       - name: Compile and package PS4 application
-        run: make all CC=clang CXX=clang++ LD=ld.lld
+        run: make all
 
       - name: Upload PS4 build artifacts
         uses: actions/upload-artifact@v4

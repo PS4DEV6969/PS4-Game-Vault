@@ -7,9 +7,9 @@ CONTENT_ID  := IV0000-GVLT00001_00-PS4GAMEVAULT0001
 
 TOOLCHAIN   := $(OO_PS4_TOOLCHAIN)
 PKGTOOLS    := $(TOOLCHAIN)/bin/linux
-CC          = clang
-CXX         = clang++
-LD          = ld.lld
+CC          := $(PKGTOOLS)/clang
+CXX         := $(PKGTOOLS)/clang++
+LD          := $(PKGTOOLS)/ld.lld
 
 SRCDIR      := src
 BUILDDIR    := build
@@ -18,10 +18,10 @@ OBJS        := $(patsubst $(SRCDIR)/%.cpp,$(BUILDDIR)/%.o,$(CPPFILES))
 LIBMODULES  := $(wildcard sce_module/*)
 
 LIBS        := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule -lSceFreeType -lSDL2
-# Match the platform defines used by SDL-PS4's official OpenOrbis CMake toolchain.
-CFLAGS      := --target=x86_64-pc-freebsd12-elf -D__PS4__ -D__OPENORBIS__ -D__ORBIS__ -fPIC -funwind-tables -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -isystem $(TOOLCHAIN)/include/SDL2
+# Use the actual OpenOrbis compiler and FreeBSD/PS4 sysroot, including POSIX declarations.
+CFLAGS      := --target=x86_64-pc-freebsd12-elf -D__PS4__ -D__OPENORBIS__ -D__ORBIS__ -D_POSIX_C_SOURCE=200809L -fPIC -funwind-tables -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I$(TOOLCHAIN)/usr/include -isystem $(TOOLCHAIN)/include/SDL2
 CXXFLAGS    := $(CFLAGS) -std=c++17 -isystem $(TOOLCHAIN)/include/c++/v1
-LDFLAGS     := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
+LDFLAGS     := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib -L$(TOOLCHAIN)/usr/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 
 .PHONY: all help check source-archive clean
 .DEFAULT_GOAL := all
@@ -39,7 +39,9 @@ check:
 	@test -f README.md || (echo "Missing README.md" && exit 1)
 	@test -f BUILD_STATUS.txt || (echo "Missing BUILD_STATUS.txt" && exit 1)
 	@test -f .github/workflows/build.yml || (echo "Missing GitHub Actions workflow" && exit 1)
-	@echo "Source layout check passed."
+	@test -n "$(OO_PS4_TOOLCHAIN)" || (echo "OO_PS4_TOOLCHAIN is not set" && exit 1)
+	@test -x "$(CXX)" || (echo "OpenOrbis clang++ not found: $(CXX)" && exit 1)
+	@echo "Source layout and OpenOrbis compiler checks passed."
 
 $(BUILDDIR):
 	mkdir -p $(BUILDDIR)
@@ -50,6 +52,7 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp | $(BUILDDIR)
 eboot.bin: $(OBJS)
 	$(LD) $(OBJS) -o $(BUILDDIR)/gamevault.elf $(LDFLAGS)
 	$(PKGTOOLS)/create-fself -in=$(BUILDDIR)/gamevault.elf -out=$(BUILDDIR)/gamevault.oelf --eboot "eboot.bin" --paid 0x3800000000000011
+	cp $(BUILDDIR)/gamevault.oelf eboot.bin
 
 sce_sys/param.sfo: Makefile
 	$(PKGTOOLS)/PkgTool.Core sfo_new $@
