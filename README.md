@@ -4,9 +4,15 @@ PS4 Game Vault is a native SDL2 homebrew dashboard prototype for GoldHEN-enabled
 
 ## Current build
 
-GitHub Actions is configured to download the OpenOrbis PS4 Toolchain v0.5.4, compile `src/main.cpp` for the PS4, convert the executable to `eboot.bin`, and package it as a homebrew `.pkg`. The workflow uploads the package and executable as a build artifact.
+The first successful PS4-target build completed in GitHub Actions on 2026-12-13. The workflow downloads the OpenOrbis PS4 Toolchain v0.5.4 and the OpenOrbis SDL2 release, compiles the dashboard, generates `eboot.bin`, and builds an installable homebrew `.pkg`.
 
-A configured workflow is not proof of a successful build. Check the latest **Build PS4 Game Vault** run and its logs before treating any artifact as usable.
+The successful workflow run uploaded the artifact `PS4-Game-Vault-PS4-build`, containing:
+- `IV0000-GVLT00001_00-PS4GAMEVAULT0001.pkg`
+- `eboot.bin`
+- `build/gamevault.elf`
+- `build/gamevault.oelf`
+
+The package and ELF were verified in the uploaded artifact. The application has **not yet been tested on the target PS4**, so console compatibility and runtime behavior are not claimed.
 
 ## Package identity
 
@@ -21,12 +27,6 @@ A configured workflow is not proof of a successful build. Check the latest **Bui
 - Basic app-data free-space display where the SDL2 PS4 port supports the required path.
 
 The menu entries for disc backup, installed-game backup, FPKG creation, package installation, updates/DLC, and save backup remain placeholders. They do not access or modify protected game/disc data. No retail game licenses are copied, altered, or generated.
-
-## Build output
-
-A successful Actions run should upload an artifact named `PS4-Game-Vault-PS4-build` containing the `.pkg`, `eboot.bin`, and intermediate ELF files.
-
-Do not install a package unless the build job completed successfully. Even after a successful compile and package step, the application still needs to be tested on the target PS4; no console runtime test is claimed.
 
 ## Safety and scope
 
