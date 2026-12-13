@@ -36,7 +36,35 @@ jobs:
           tar -xzf /tmp/openorbis-toolchain.tar.gz -C "$HOME/openorbis"
           TOOLCHAIN_ROOT="$(dirname "$(find "$HOME/openorbis" -type f -name link.x -print -quit)")"
           test -n "$TOOLCHAIN_ROOT"
+
+          # SDL2 is a separate OpenOrbis release asset, not part of the SDK tarball.
+          curl -fL --retry 3 \
+            https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz \
+            -o /tmp/openorbis-sdl2.tar.gz
+          tar -xzf /tmp/openorbis-sdl2.tar.gz -C "$TOOLCHAIN_ROOT"
+
+          # Normalize the release archive layout to the paths used by the
+          # official OpenOrbis SDL2 sample Makefile.
+          SDL_HEADER="$(find "$TOOLCHAIN_ROOT" -type f -name SDL.h -print -quit)"
+          SDL_LIBRARY="$(find "$TOOLCHAIN_ROOT" -type f -name libSDL2.a -print -quit)"
+          if [ -z "$SDL_LIBRARY" ]; then
+            SDL_LIBRARY="$(find "$TOOLCHAIN_ROOT" -type f -name SDL2.a -print -quit)"
+          fi
+          if [ -z "$SDL_HEADER" ] || [ -z "$SDL_LIBRARY" ]; then
+            echo "SDL2 release contents did not contain both SDL.h and a static SDL2 library."
+            find "$TOOLCHAIN_ROOT" -iname '*sdl*' -print | head -100
+            exit 1
+          fi
+          mkdir -p "$TOOLCHAIN_ROOT/include" "$TOOLCHAIN_ROOT/lib"
+          if [ "$(dirname "$SDL_HEADER")" != "$TOOLCHAIN_ROOT/include" ]; then
+            cp -a "$(dirname "$SDL_HEADER")/." "$TOOLCHAIN_ROOT/include/"
+          fi
+          if [ "$SDL_LIBRARY" != "$TOOLCHAIN_ROOT/lib/libSDL2.a" ]; then
+            cp "$SDL_LIBRARY" "$TOOLCHAIN_ROOT/lib/libSDL2.a"
+          fi
+
           test -f "$TOOLCHAIN_ROOT/include/SDL.h"
+          test -f "$TOOLCHAIN_ROOT/lib/libSDL2.a"
           test -f "$TOOLCHAIN_ROOT/lib/crt1.o"
           test -x "$TOOLCHAIN_ROOT/bin/linux/create-fself"
           test -x "$TOOLCHAIN_ROOT/bin/linux/create-gp4"
@@ -51,7 +79,7 @@ jobs:
           set -euo pipefail
           mkdir -p sce_module
           for module in libc.prx libSceFios2.prx; do
-            found="$(find "$OO_PS4_TOOLCHAIN/bin/data" -type f -name "$module" -print -quit || true)"
+            found="$(find "$OO_PS4_TOOLCHAIN" -type f -name "$module" -print -quit || true)"
             if [ -n "$found" ]; then
               cp "$found" "sce_module/$module"
               echo "Staged $module"
