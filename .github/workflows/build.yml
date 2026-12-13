@@ -36,7 +36,15 @@ jobs:
           tar -xzf /tmp/openorbis-toolchain.tar.gz -C "$HOME/openorbis"
           TOOLCHAIN_ROOT="$(dirname "$(find "$HOME/openorbis" -type f -name link.x -print -quit)")"
           test -n "$TOOLCHAIN_ROOT"
+
+          # SDL2 is a separate OpenOrbis release asset, not part of the SDK tarball.
+          curl -fL --retry 3 \
+            https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz \
+            -o /tmp/openorbis-sdl2.tar.gz
+          tar -xzf /tmp/openorbis-sdl2.tar.gz -C "$TOOLCHAIN_ROOT"
+
           test -f "$TOOLCHAIN_ROOT/include/SDL.h"
+          test -f "$TOOLCHAIN_ROOT/lib/libSDL2.a"
           test -f "$TOOLCHAIN_ROOT/lib/crt1.o"
           test -x "$TOOLCHAIN_ROOT/bin/linux/create-fself"
           test -x "$TOOLCHAIN_ROOT/bin/linux/create-gp4"
