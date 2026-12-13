@@ -46,7 +46,10 @@ jobs:
           # Normalize the release archive layout to the paths used by the
           # official OpenOrbis SDL2 sample Makefile.
           SDL_HEADER="$(find "$TOOLCHAIN_ROOT" -type f -name SDL.h -print -quit)"
-          SDL_LIBRARY="$(find "$TOOLCHAIN_ROOT" -type f \\( -name libSDL2.a -o -name SDL2.a \\) -print -quit)"
+          SDL_LIBRARY="$(find "$TOOLCHAIN_ROOT" -type f -name libSDL2.a -print -quit)"
+          if [ -z "$SDL_LIBRARY" ]; then
+            SDL_LIBRARY="$(find "$TOOLCHAIN_ROOT" -type f -name SDL2.a -print -quit)"
+          fi
           if [ -z "$SDL_HEADER" ] || [ -z "$SDL_LIBRARY" ]; then
             echo "SDL2 release contents did not contain both SDL.h and a static SDL2 library."
             find "$TOOLCHAIN_ROOT" -iname '*sdl*' -print | head -100
