@@ -81,8 +81,18 @@ jobs:
           set -euxo pipefail
           mkdir -p SDL-PS4/orbis
           cd SDL-PS4/orbis
-          cmake --toolchain ../cmake/openorbis.cmake ..
-          grep -E 'CMAKE_(C|CXX)_COMPILER:FILEPATH=' CMakeCache.txt
+          if ! cmake --toolchain ../cmake/openorbis.cmake .. \
+            -DCMAKE_C_COMPILER="$OO_PS4_TOOLCHAIN/bin/clang" \
+            -DCMAKE_CXX_COMPILER="$OO_PS4_TOOLCHAIN/bin/clang++" \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DCMAKE_C_COMPILER_TARGET=x86_64-pc-freebsd12-elf \
+            -DCMAKE_CXX_COMPILER_TARGET=x86_64-pc-freebsd12-elf; then
+            echo "---- CMake compiler diagnostics ----"
+            cat CMakeFiles/CMakeError.log 2>/dev/null || true
+            cat CMakeFiles/CMakeOutput.log 2>/dev/null || true
+            exit 1
+          fi
+          grep -E 'CMAKE_(C|CXX)_COMPILER:FILEPATH=' CMakeCache.txt || true
           make -j2
           test -f libSDL2.a
           mkdir -p "$OO_PS4_TOOLCHAIN/include/SDL2"
