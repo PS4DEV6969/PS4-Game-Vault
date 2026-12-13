@@ -1,58 +1,33 @@
 # PS4 Game Vault
 
-PS4 Game Vault is a native homebrew project for GoldHEN-enabled PS4 systems. The current codebase is an **SDL2 dashboard prototype**, not a finished game-backup utility.
+PS4 Game Vault is a native SDL2 homebrew dashboard prototype for GoldHEN-enabled PS4 systems.
 
-## Current state
+## Current build
 
-- The v0.1 dashboard source is organized under `src/`.
-- The PS4 application icon is stored at `sce_sys/icon0.png`.
-- The menu currently displays planned tools; backup, package-building, package-installation, update/DLC, and save-data functions are **not implemented**.
-- No retail game licenses are copied, altered, or generated.
-- The repository's GitHub Actions workflow checks the source layout and creates a source archive. It does **not** compile a PS4 executable or produce an installable PKG.
+GitHub Actions is configured to download the OpenOrbis PS4 Toolchain v0.5.4, compile `src/main.cpp` for the PS4, convert the executable to `eboot.bin`, and package it as a homebrew `.pkg`. The workflow uploads the package and executable as a build artifact.
 
-## Repository layout
+A configured workflow is not proof of a successful build. Check the latest **Build PS4 Game Vault** run and its logs before treating any artifact as usable.
 
-```text
-.
-├── .github/
-│   └── workflows/
-│       └── build.yml
-├── archive/
-│   └── source-archives/
-│       └── PS4_Game_Vault_v0.1_source.zip
-├── docs/
-│   └── PROJECT_STRUCTURE.md
-├── sce_sys/
-│   └── icon0.png
-├── src/
-│   └── main.cpp
-├── BUILD_STATUS.txt
-├── Makefile
-└── README.md
-```
+## Package identity
 
-## Build and checks
+- Display name: PS4 Game Vault
+- Title ID: `GVLT00001`
+- Version: `01.00`
 
-Run the repository checks and create a source-only archive:
+## Current application features
 
-```sh
-make check
-make source-archive
-```
+- SDL2 fullscreen dashboard shell.
+- D-pad navigation and Cross/Circle controller actions.
+- Basic app-data free-space display where the SDL2 PS4 port supports the required path.
 
-The archive is written to `dist/PS4-Game-Vault-source.zip`.
+The menu entries for disc backup, installed-game backup, FPKG creation, package installation, updates/DLC, and save backup remain placeholders. They do not access or modify protected game/disc data. No retail game licenses are copied, altered, or generated.
 
-A real PS4 build still requires a compatible OpenOrbis PS4 toolchain and an SDL2 library built for that target. Those target-specific build steps are not claimed to work until they are configured and verified with an actual successful build log.
+## Build output
 
-## Controls in the current prototype
+A successful Actions run should upload an artifact named `PS4-Game-Vault-PS4-build` containing the `.pkg`, `eboot.bin`, and intermediate ELF files.
 
-- D-pad up/down: move through the menu
-- Cross / A: select the highlighted item (currently displays its status)
-- Circle / B: return to the main-menu status
-- Options / Start: refresh the storage summary
+Do not install a package unless the build job completed successfully. Even after a successful compile and package step, the application still needs to be tested on the target PS4; no console runtime test is claimed.
 
 ## Safety and scope
 
-Use only content you are authorized to back up. The current prototype does not access protected game or disc data. Do not install packages from unverified builds; keep ordinary console backups before testing homebrew.
-
-See [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) for the project organization and development boundaries.
+Use only content you are authorized to back up. This project does not implement retail disc decryption, license handling, or retail-game repackaging. Keep ordinary console backups before testing homebrew.

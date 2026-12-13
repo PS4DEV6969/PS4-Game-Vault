@@ -1,8 +1,8 @@
-name: Source validation
+name: Build PS4 Game Vault
 
 on:
   push:
-    branches: [main, "organize/**"]
+    branches: [main, "build/**"]
   pull_request:
   workflow_dispatch:
 
@@ -10,21 +10,67 @@ permissions:
   contents: read
 
 jobs:
-  validate-source:
-    runs-on: ubuntu-latest
+  build-ps4:
+    runs-on: ubuntu-22.04
+    container:
+      image: ubuntu:20.04
     steps:
-      - name: Check out repository
+      - name: Install Linux build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl make zip clang lld libicu66 libssl1.1
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Verify project structure
-        run: make check
+      - name: Download OpenOrbis PS4 toolchain v0.5.4
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            -o /tmp/openorbis-toolchain.tar.gz
+          mkdir -p "$HOME/openorbis"
+          tar -xzf /tmp/openorbis-toolchain.tar.gz -C "$HOME/openorbis"
+          TOOLCHAIN_ROOT="$(dirname "$(find "$HOME/openorbis" -type f -name link.x -print -quit)")"
+          test -n "$TOOLCHAIN_ROOT"
+          test -f "$TOOLCHAIN_ROOT/include/SDL.h"
+          test -f "$TOOLCHAIN_ROOT/lib/crt1.o"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/create-fself"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/create-gp4"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/PkgTool.Core"
+          find "$TOOLCHAIN_ROOT/lib" -maxdepth 1 -iname '*SDL2*' -print -quit | grep -q .
+          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
+          echo "OpenOrbis root: $TOOLCHAIN_ROOT"
 
-      - name: Create source archive
-        run: make source-archive
+      - name: Stage optional system modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sce_module
+          for module in libc.prx libSceFios2.prx; do
+            found="$(find "$OO_PS4_TOOLCHAIN/bin/data" -type f -name "$module" -print -quit || true)"
+            if [ -n "$found" ]; then
+              cp "$found" "sce_module/$module"
+              echo "Staged $module"
+            else
+              echo "$module not included in this toolchain archive; continuing without bundled copy."
+            fi
+          done
 
-      - name: Upload source archive
+      - name: Compile and package PS4 application
+        run: make all CC=clang CXX=clang++ LD=ld.lld
+
+      - name: Upload PS4 build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PS4-Game-Vault-source
-          path: dist/PS4-Game-Vault-source.zip
+          name: PS4-Game-Vault-PS4-build
+          path: |
+            *.pkg
+            eboot.bin
+            build/*.elf
+            build/*.oelf
           if-no-files-found: error
+          retention-days: 30

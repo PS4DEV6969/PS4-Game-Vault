@@ -1,13 +1,14 @@
-BUILD STATUS: ORGANIZED SOURCE PROTOTYPE
+BUILD STATUS: PS4 BUILD WORKFLOW CONFIGURED — NOT YET VERIFIED
 
-Current milestone:
-- Source files are organized in the repository.
-- GitHub Actions validates the expected source layout and creates a source archive.
-- The SDL2 dashboard code remains a prototype.
+Configured:
+- OpenOrbis PS4 Toolchain v0.5.4 download in GitHub Actions.
+- PS4-target SDL2 compile and link commands based on the official OpenOrbis SDL2 sample.
+- eboot.bin generation and homebrew PKG packaging steps.
+- Build artifact upload for the PKG, eboot.bin, and intermediate ELF files.
 
-Not yet built or verified:
-- No PS4 ELF or installable PKG has been produced by this workflow.
-- No successful OpenOrbis/PS4-target SDL2 compilation has been recorded.
-- Backup, package creation/installation, update/DLC, and save-data menu entries remain placeholders.
+Still unverified:
+- No successful PS4-target compile/package run has been confirmed yet.
+- No generated package has been tested on a PS4.
+- SDL2 dashboard menu entries for backup, package operations, updates/DLC, and save backup remain placeholders.
 
-Do not treat the source archive or GitHub Actions artifact as an installable PS4 package.
+Only treat the PKG as available after the GitHub Actions build completes successfully. A successful CI build is not the same as a successful console test.
