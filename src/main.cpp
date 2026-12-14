@@ -163,7 +163,7 @@ static void draw() {
  SDL_SetRenderDrawColor(gRenderer,8,12,24,255); SDL_RenderClear(gRenderer);
  rect(0,0,SW,112,{13,24,48,255});
  text(72,34,"PS4 GAME VAULT",6,{235,244,255,255});
- text(74,132,"HOMEBREW DASHBOARD / VERSION 0.3",3,{105,190,255,255});
+ text(74,132,"HOMEBREW DASHBOARD / VERSION 0.5",3,{105,190,255,255});
  rect(64,194,1792,2,{38,73,115,255});
  rect(64,226,650,760,{15,25,45,255});
  for(int i=0;i<MENU_COUNT;++i) {
@@ -203,7 +203,7 @@ static void draw() {
    drawPanelText("VALUES UPDATE AUTOMATICALLY.",790);
   } else if(page==9) {
    drawPanelText("TITLE ID: GVLT00001",370);
-   drawPanelText("VERSION: 0.3",430);
+   drawPanelText("VERSION: 0.5",430);
    drawPanelText(gJoystick?cleanName(SDL_JoystickName(gJoystick)):"CONTROLLER: SDL JOYSTICK NOT DETECTED",490);
    drawPanelText("VIDEO MODE: 1920 X 1080",550);
    drawPanelText("D-PAD AND LEFT STICK NAVIGATION ENABLED.",610);
