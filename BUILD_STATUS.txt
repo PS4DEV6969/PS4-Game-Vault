@@ -1,8 +1,8 @@
-BUILD STATUS: VERSION 01.02 SOURCE UPDATED — BUILD VERIFICATION PENDING
+BUILD STATUS: VERSION 01.03 SOURCE UPDATED — BUILD VERIFICATION PENDING
 
 Version:
-- Package version: 01.02
-- Dashboard version: 0.3
+- Package version: 01.03
+- Dashboard version: 0.4
 - Title ID: GVLT00001
 
 Implemented in source:
@@ -11,13 +11,14 @@ Implemented in source:
 - Game Library lists visible app directory names from /user/app and /system/app.
 - Installed Game Inventory lists visible app directory names only.
 - Updates and DLC inventory lists visible folder names under /user/patch and /user/addcont.
-- Storage Manager reports free and total filesystem space for common app, user, system, and USB mount paths when accessible.
+- Storage Manager probes app, user, system, and USB mount paths; unavailable paths are labeled NOT MOUNTED / NOT ACCESSIBLE.
+- Options rechecks Storage Manager paths.
 - Settings shows package and controller information.
 - Options refreshes the active inventory or storage view.
 
 Not implemented by design:
 - Disc dumping/decryption, retail game copying, retail FPKG creation, or license handling.
-- Package installation from inside Game Vault.
+- PKG Installer menu entry removed; install manually through GoldHEN Package Installer.
 - Direct protected save-data access.
 - Update/DLC downloading or installation.
 
@@ -28,5 +29,5 @@ Safety:
 
 Verification:
 - Version 01.01 successfully booted on the user's physical PS4; D-pad and left-stick navigation were confirmed.
-- Version 01.02 build and package verification is pending.
-- Version 01.02 physical PS4 testing is pending.
+- Version 01.03 build and package verification is pending.
+- Version 01.03 physical PS4 testing is pending.
