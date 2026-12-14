@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 #include <dirent.h>
-#include <sys/statvfs.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -20,6 +19,8 @@ static std::string statusLine="WELCOME. USE D-PAD OR LEFT STICK. PRESS X TO OPEN
 static std::vector<std::string> entries;
 static std::string selectedPath;
 static std::string gDataPath;
+static unsigned long long gDataUsedBytes=0;
+static unsigned long long gDataFileCount=0;
 
 static const char* menuItems[]={
  "GAME LIBRARY","DISC BACKUP","INSTALLED GAME BACKUP","FPKG BUILDER",
@@ -97,18 +98,36 @@ static void scanDirectories(const char* path,const char* prefix) {
  }
  closedir(d);
 }
-static std::string spaceLine(const char* label,const char* path) {
- struct statvfs v;
- if(!path || statvfs(path,&v)!=0) return std::string(label)+": CAPACITY NOT EXPOSED TO THIS APP";
- unsigned long long total=(unsigned long long)v.f_blocks*v.f_frsize;
- unsigned long long freeB=(unsigned long long)v.f_bavail*v.f_frsize;
- char b[160];
- std::snprintf(b,sizeof(b),"%s: %.1f GB FREE / %.1f GB TOTAL",label,
-  double(freeB)/(1024.0*1024.0*1024.0),double(total)/(1024.0*1024.0*1024.0));
+static void measureDirectory(const char* path,unsigned depth) {
+ if(!path || depth>16 || gDataFileCount>=10000) return;
+ DIR* d=opendir(path);
+ if(!d) return;
+ struct dirent* ent;
+ while((ent=readdir(d))!=nullptr && gDataFileCount<10000) {
+  if(!strcmp(ent->d_name,".")||!strcmp(ent->d_name,"..")) continue;
+  std::string full=std::string(path)+"/"+ent->d_name;
+  struct stat st;
+  if(lstat(full.c_str(),&st)!=0) continue;
+  if(S_ISDIR(st.st_mode)) measureDirectory(full.c_str(),depth+1);
+  else if(S_ISREG(st.st_mode)) { gDataUsedBytes+=(unsigned long long)st.st_size; ++gDataFileCount; }
+ }
+ closedir(d);
+}
+static void refreshStorageUsage() {
+ gDataUsedBytes=0; gDataFileCount=0;
+ if(!gDataPath.empty()) measureDirectory(gDataPath.c_str(),0);
+}
+static std::string formatBytes(unsigned long long bytes) {
+ char b[96];
+ const double mib=1024.0*1024.0, gib=mib*1024.0;
+ if(bytes>=1024ULL*1024ULL*1024ULL) std::snprintf(b,sizeof(b),"%.2f GB",double(bytes)/gib);
+ else if(bytes>=1024ULL*1024ULL) std::snprintf(b,sizeof(b),"%.2f MB",double(bytes)/mib);
+ else std::snprintf(b,sizeof(b),"%llu BYTES",bytes);
  return b;
 }
 static void loadPage(int which) {
  page=which; listSelected=0; listOffset=0; entries.clear(); selectedPath.clear();
+ if(page==8) refreshStorageUsage();
  switch(page) {
   case 1:
    scanDirectories("/user/app","APP ");
@@ -194,13 +213,14 @@ static void draw() {
    if(entries.empty()) drawPanelText("NO FOLDERS FOUND OR ACCESS IS UNAVAILABLE.",390);
    if(!selectedPath.empty()) drawPanelText(selectedPath,900);
   } else if(page==8) {
-   drawPanelText(spaceLine("APP SANDBOX","/"),370);
-   drawPanelText(gDataPath.empty()?"GAME VAULT DATA: APP DATA PATH UNAVAILABLE":spaceLine("GAME VAULT DATA",gDataPath.c_str()),430);
-   drawPanelText("USB 0: NOT EXPOSED TO HOMEbrew APP SANDBOX",510);
-   drawPanelText("USB 1: NOT EXPOSED TO HOMEbrew APP SANDBOX",570);
-   drawPanelText("SYSTEM STORAGE: RESTRICTED BY APP SANDBOX",630);
-   drawPanelText("CAPACITY SHOWN ONLY FOR FILESYSTEMS VISIBLE TO THIS APP.",740);
-   drawPanelText("VALUES UPDATE AUTOMATICALLY.",790);
+   drawPanelText("CONSOLE FREE SPACE: NOT AVAILABLE FROM THIS APP.",370);
+   drawPanelText(gDataPath.empty()?"GAME VAULT DATA: APP DATA PATH UNAVAILABLE":"GAME VAULT DATA USED: "+formatBytes(gDataUsedBytes),440);
+   char countText[96]; std::snprintf(countText,sizeof(countText),"FILES IN GAME VAULT DATA: %llu",gDataFileCount);
+   drawPanelText(countText,500);
+   drawPanelText("THIS IS GAME VAULT APP DATA ONLY - NOT CONSOLE STORAGE.",590);
+   drawPanelText("USB 0 / USB 1: NOT EXPOSED TO THIS HOMEBREW APP.",680);
+   drawPanelText("SYSTEM STORAGE: PROTECTED BY THE PS4 APP SANDBOX.",750);
+   drawPanelText("PRESS OPTIONS TO RESCAN GAME VAULT DATA.",830);
   } else if(page==9) {
    drawPanelText("TITLE ID: GVLT00001",370);
    drawPanelText("VERSION: 0.5",430);
@@ -240,7 +260,7 @@ int main(int,char**) {
      case SDLK_DOWN: case SDLK_s: move(1); break;
      case SDLK_RETURN: case SDLK_x: activate(); break;
      case SDLK_ESCAPE: case SDLK_BACKSPACE: back(); break;
-     case SDLK_F5: case SDLK_F6: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) statusLine="STORAGE PATHS RECHECKED."; break;
+     case SDLK_F5: case SDLK_F6: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) { refreshStorageUsage(); statusLine="GAME VAULT APP DATA RESCANNED."; } break;
      default: break;
     }
    }
@@ -248,7 +268,7 @@ int main(int,char**) {
     switch(e.jbutton.button) {
      case 0: activate(); break;
      case 1: back(); break;
-     case 9: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); break;
+     case 9: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) { refreshStorageUsage(); statusLine="GAME VAULT APP DATA RESCANNED."; } break;
      default: break;
     }
    }
