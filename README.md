@@ -4,7 +4,7 @@ PS4 Game Vault is a native SDL2 homebrew dashboard prototype for GoldHEN-enabled
 
 ## Current build
 
-The first successful PS4-target build completed in GitHub Actions on 2026-12-13. The workflow downloads the OpenOrbis PS4 Toolchain v0.5.4 and the OpenOrbis SDL2 release, compiles the dashboard, generates `eboot.bin`, and builds an installable homebrew `.pkg`.
+The first PS4 package compiled successfully but crashed when tested on hardware. The runtime-fix branch switches to the software-surface rendering path used by the OpenOrbis SDL2 sample and builds/stages the required `libc.prx` and `libSceFios2.prx` modules. A new physical-console test is still required.
 
 The successful workflow run uploaded the artifact `PS4-Game-Vault-PS4-build`, containing:
 - `IV0000-GVLT00001_00-PS4GAMEVAULT0001.pkg`
@@ -18,7 +18,7 @@ The package and ELF were verified in the uploaded artifact. The application has 
 
 - Display name: PS4 Game Vault
 - Title ID: `GVLT00001`
-- Version: `01.00`
+- Version: `01.01` (runtime-fix candidate)
 
 ## Current application features
 
