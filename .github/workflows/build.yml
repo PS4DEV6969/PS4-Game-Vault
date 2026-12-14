@@ -88,6 +88,21 @@ jobs:
             fi
           done
 
+      - name: Build and stage required PS4 runtime modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODULES_DIR="$OO_PS4_TOOLCHAIN/src/modules"
+          test -d "$MODULES_DIR/libc/libc"
+          test -d "$MODULES_DIR/libSceFios2/libSceFios2"
+          make -C "$MODULES_DIR/libc"
+          test -f "$MODULES_DIR/libc/libc.prx"
+          cp "$MODULES_DIR/libc/libc.prx" sce_module/libc.prx
+          make -C "$MODULES_DIR/libSceFios2"
+          test -f "$MODULES_DIR/libSceFios2/libSceFios2.prx"
+          cp "$MODULES_DIR/libSceFios2/libSceFios2.prx" sce_module/libSceFios2.prx
+          ls -lh sce_module/
+
       - name: Compile and package PS4 application
         run: make all CC=clang CXX=clang++ LD=ld.lld
 
