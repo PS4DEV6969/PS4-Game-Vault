@@ -8,7 +8,7 @@ PS4 Game Vault is a native SDL2 homebrew dashboard for GoldHEN-enabled PS4 syste
 
 This confirms the 01.01 dashboard boot and basic navigation only. It does not mean every menu module or later version has been tested on hardware.
 
-## Version 01.03 / dashboard 0.4
+## Version 01.04 / dashboard 0.5
 
 This revision adds read-only inventory and storage screens.
 
@@ -18,9 +18,11 @@ This revision adds read-only inventory and storage screens.
 - Game Library lists visible app directory names under `/user/app` and `/system/app`.
 - Installed Game Inventory lists visible app directory names under `/user/app`.
 - Updates and DLC inventory lists visible folder names under `/user/patch` and `/user/addcont`.
-- Storage Manager probes app, user, system, and USB mount paths and displays capacity when available, or an explicit not-mounted / not-accessible status.
+- Storage Manager reports filesystem capacity visible inside the app sandbox and the Game Vault app-data filesystem.
+- USB and protected system storage are labeled as restricted when they are not exposed to the app sandbox; the dashboard does not misreport those paths as unmounted.
+- Storage values refresh automatically while the screen is open.
 - Settings displays package identity, display mode, and detected SDL joystick name.
-- Options rechecks Storage Manager paths and refreshes inventory screens.
+- Options refreshes inventory screens; storage values are recalculated continuously.
 - PKG Installer is intentionally omitted from the dashboard; install packages manually through GoldHEN Package Installer.
 
 Inventory screens read directory names only. Directory visibility varies by firmware, permissions, and mount state; an empty list does not prove no games are installed.
@@ -36,10 +38,10 @@ These limits avoid modifying protected retail content or bypassing licenses.
 
 ## Build and testing
 
-GitHub Actions uses OpenOrbis PS4 Toolchain v0.5.4 and OpenOrbis SDL2. A successful build verifies compilation and packaging only. Version 01.03 must still be installed and tested on the target PS4; the confirmed 01.01 hardware test does not establish 01.02 runtime compatibility.
+GitHub Actions uses OpenOrbis PS4 Toolchain v0.5.4 and OpenOrbis SDL2. A successful build verifies compilation and packaging only. Version 01.04 must still be installed and tested on the target PS4; the confirmed 01.01 hardware test does not establish later runtime compatibility.
 
 ## Package identity
 - Display name: PS4 Game Vault
 - Title ID: `GVLT00001`
 - Hardware-tested package: `01.01`
-- New revision package: `01.03`
+- New revision package: `01.04`
