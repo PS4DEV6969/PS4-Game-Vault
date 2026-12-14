@@ -1,33 +1,25 @@
-BUILD STATUS: VERSION 01.03 SOURCE UPDATED — BUILD VERIFICATION PENDING
+BUILD STATUS: VERSION 01.04 SOURCE UPDATED — BUILD VERIFICATION PENDING
 
 Version:
-- Package version: 01.03
-- Dashboard version: 0.4
+- Package version: 01.04
+- Dashboard version: 0.5
 - Title ID: GVLT00001
 
 Implemented in source:
 - D-pad and left-stick navigation.
 - Cross opens modules; Circle returns to the main menu.
-- Game Library lists visible app directory names from /user/app and /system/app.
-- Installed Game Inventory lists visible app directory names only.
-- Updates and DLC inventory lists visible folder names under /user/patch and /user/addcont.
-- Storage Manager probes app, user, system, and USB mount paths; unavailable paths are labeled NOT MOUNTED / NOT ACCESSIBLE.
-- Options rechecks Storage Manager paths.
-- Settings shows package and controller information.
-- Options refreshes the active inventory or storage view.
+- Read-only folder-name inventory screens remain unchanged.
+- Storage Manager reports capacity for the filesystem root and Game Vault app-data filesystem when exposed by the PS4 app sandbox.
+- USB and protected system storage are clearly labeled as sandbox-restricted when not exposed to the app; they are not incorrectly reported as unmounted.
+- Storage values recalculate continuously while the Storage Manager screen is open.
+- PKG Installer remains removed; packages are installed manually through GoldHEN Package Installer.
 
 Not implemented by design:
 - Disc dumping/decryption, retail game copying, retail FPKG creation, or license handling.
-- PKG Installer menu entry removed; install manually through GoldHEN Package Installer.
 - Direct protected save-data access.
 - Update/DLC downloading or installation.
 
-Safety:
-- Inventory screens read directory names only.
-- No retail game, disc, license, or protected save content is copied, modified, or decrypted.
-- Directory visibility depends on the console's mounts and permissions.
-
 Verification:
 - Version 01.01 successfully booted on the user's physical PS4; D-pad and left-stick navigation were confirmed.
-- Version 01.03 build and package verification is pending.
-- Version 01.03 physical PS4 testing is pending.
+- Version 01.04 build and package verification is pending.
+- Version 01.04 physical PS4 testing is pending.
