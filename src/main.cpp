@@ -22,7 +22,7 @@ static std::string selectedPath;
 
 static const char* menuItems[]={
  "GAME LIBRARY","DISC BACKUP","INSTALLED GAME BACKUP","FPKG BUILDER",
- "PKG INSTALLER","UPDATES AND DLC","SAVE BACKUP","STORAGE MANAGER","SETTINGS"
+ "UPDATES AND DLC","SAVE BACKUP","STORAGE MANAGER","SETTINGS"
 };
 static const int MENU_COUNT=sizeof(menuItems)/sizeof(menuItems[0]);
 
@@ -97,8 +97,10 @@ static void scanDirectories(const char* path,const char* prefix) {
  closedir(d);
 }
 static std::string spaceLine(const char* label,const char* path) {
+ struct stat st;
+ if(stat(path,&st)!=0 || !S_ISDIR(st.st_mode)) return std::string(label)+": NOT MOUNTED / NOT ACCESSIBLE";
  struct statvfs v;
- if(statvfs(path,&v)!=0) return std::string(label)+": NOT AVAILABLE";
+ if(statvfs(path,&v)!=0) return std::string(label)+": MOUNTED, SPACE QUERY FAILED";
  unsigned long long total=(unsigned long long)v.f_blocks*v.f_frsize;
  unsigned long long freeB=(unsigned long long)v.f_bavail*v.f_frsize;
  char b[160];
@@ -133,11 +135,10 @@ static void chooseMenu() {
   case 1: page=3; statusLine="DISC DUMPING IS DISABLED. USE OFFICIAL CONSOLE BACKUP FEATURES."; break;
   case 2: loadPage(2); break;
   case 3: page=4; statusLine="RETAIL FPKG CREATION IS NOT SUPPORTED. NO LICENSES ARE READ OR CREATED."; break;
-  case 4: page=5; statusLine="PKG INSTALLATION IS HANDLED BY GOLDHEN PACKAGE INSTALLER."; break;
-  case 5: loadPage(6); break;
-  case 6: page=7; statusLine="SAVE EXPORT IS NOT IMPLEMENTED. USE PS4 SETTINGS TO EXPORT YOUR SAVES."; break;
-  case 7: page=8; statusLine="STORAGE INFORMATION REFRESHED."; break;
-  case 8: page=9; statusLine="SETTINGS AND CONTROLLER STATUS."; break;
+  case 4: loadPage(6); break;
+  case 5: page=7; statusLine="SAVE EXPORT IS NOT IMPLEMENTED. USE PS4 SETTINGS TO EXPORT YOUR SAVES."; break;
+  case 6: page=8; statusLine="STORAGE INFORMATION REFRESHED."; break;
+  case 7: page=9; statusLine="SETTINGS AND CONTROLLER STATUS."; break;
  }
 }
 static void back() { page=0; entries.clear(); selectedPath.clear(); statusLine="MAIN MENU. SELECT A MODULE WITH CROSS."; }
@@ -237,7 +238,7 @@ int main(int,char**) {
      case SDLK_DOWN: case SDLK_s: move(1); break;
      case SDLK_RETURN: case SDLK_x: activate(); break;
      case SDLK_ESCAPE: case SDLK_BACKSPACE: back(); break;
-     case SDLK_F5: case SDLK_F6: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); break;
+     case SDLK_F5: case SDLK_F6: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) statusLine="STORAGE PATHS RECHECKED."; break;
      default: break;
     }
    }
