@@ -4,7 +4,7 @@ PS4 Game Vault is a native SDL2 homebrew dashboard for GoldHEN-enabled PS4 syste
 
 ## Hardware test status
 
-<badge>PS4 boot confirmed</badge>
+**PS4 boot confirmed**
 
 **Version 01.01 has been successfully installed and launched on a physical PS4.** The user confirmed that the dashboard appears on the console and that navigation works with both the D-pad and left analog stick.
 
