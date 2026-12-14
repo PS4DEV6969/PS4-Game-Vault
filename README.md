@@ -1,33 +1,34 @@
 # PS4 Game Vault
 
-PS4 Game Vault is a native SDL2 homebrew dashboard prototype for GoldHEN-enabled PS4 systems.
+PS4 Game Vault is a native SDL2 homebrew dashboard for GoldHEN-enabled PS4 systems.
 
-## Current build
+## Version 01.02 / dashboard 0.3
 
-The first PS4 package compiled successfully but crashed when tested on hardware. The runtime-fix branch switches to the software-surface rendering path used by the OpenOrbis SDL2 sample and builds/stages the required `libc.prx` and `libSceFios2.prx` modules. A new physical-console test is still required.
+This build turns the dashboard shell into a usable read-only inventory interface.
 
-The successful workflow run uploaded the artifact `PS4-Game-Vault-PS4-build`, containing:
-- `IV0000-GVLT00001_00-PS4GAMEVAULT0001.pkg`
-- `eboot.bin`
-- `build/gamevault.elf`
-- `build/gamevault.oelf`
+### Implemented
+- D-pad and left-stick navigation.
+- Cross opens the selected module; Circle returns to the main menu.
+- Game Library scans visible app directories under `/user/app` and `/system/app`, listing directory names only.
+- Installed Game Inventory scans visible app directories under `/user/app`, without copying or opening retail game content.
+- Updates and DLC inventory scans visible folder names under `/user/patch` and `/user/addcont`.
+- Storage Manager reports filesystem free and total space for app, user, system, and two common USB mount paths when accessible.
+- Settings displays the package identity, display mode, and detected SDL joystick name.
+- Options refreshes inventory or storage information.
 
-The package and ELF were verified in the uploaded artifact. The application has **not yet been tested on the target PS4**, so console compatibility and runtime behavior are not claimed.
+### Intentionally unavailable
+- Disc dumping/decryption and retail game backup.
+- Retail FPKG creation, license handling, or repackaging.
+- Installing packages from inside Game Vault; use the trusted GoldHEN package installer.
+- Direct access to protected save data. Use the PS4 system save-data export features.
+- Downloading or installing updates and DLC.
+
+These limits avoid modifying protected retail content or bypassing licenses. Directory visibility varies by firmware, permissions, and mount state; an empty list does not prove no games are installed.
+
+## Build
+GitHub Actions uses OpenOrbis PS4 Toolchain v0.5.4 and OpenOrbis SDL2. A successful build verifies compilation and packaging only; each new package still needs testing on the target PS4.
 
 ## Package identity
-
 - Display name: PS4 Game Vault
 - Title ID: `GVLT00001`
-- Version: `01.01` (runtime-fix candidate)
-
-## Current application features
-
-- SDL2 fullscreen dashboard shell.
-- D-pad navigation and Cross/Circle controller actions.
-- Basic app-data free-space display where the SDL2 PS4 port supports the required path.
-
-The menu entries for disc backup, installed-game backup, FPKG creation, package installation, updates/DLC, and save backup remain placeholders. They do not access or modify protected game/disc data. No retail game licenses are copied, altered, or generated.
-
-## Safety and scope
-
-Use only content you are authorized to back up. This project does not implement retail disc decryption, license handling, or retail-game repackaging. Keep ordinary console backups before testing homebrew.
+- Package version: `01.02`
