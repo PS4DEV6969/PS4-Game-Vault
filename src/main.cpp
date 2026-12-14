@@ -19,6 +19,7 @@ static int selected=0, page=0, listSelected=0, listOffset=0;
 static std::string statusLine="WELCOME. USE D-PAD OR LEFT STICK. PRESS X TO OPEN.";
 static std::vector<std::string> entries;
 static std::string selectedPath;
+static std::string gDataPath;
 
 static const char* menuItems[]={
  "GAME LIBRARY","DISC BACKUP","INSTALLED GAME BACKUP","FPKG BUILDER",
@@ -97,14 +98,12 @@ static void scanDirectories(const char* path,const char* prefix) {
  closedir(d);
 }
 static std::string spaceLine(const char* label,const char* path) {
- struct stat st;
- if(stat(path,&st)!=0 || !S_ISDIR(st.st_mode)) return std::string(label)+": NOT MOUNTED / NOT ACCESSIBLE";
  struct statvfs v;
- if(statvfs(path,&v)!=0) return std::string(label)+": MOUNTED, SPACE QUERY FAILED";
+ if(!path || statvfs(path,&v)!=0) return std::string(label)+": CAPACITY NOT EXPOSED TO THIS APP";
  unsigned long long total=(unsigned long long)v.f_blocks*v.f_frsize;
  unsigned long long freeB=(unsigned long long)v.f_bavail*v.f_frsize;
  char b[160];
- std::snprintf(b,sizeof(b),"%s: %.1F GB FREE / %.1F GB TOTAL",label,
+ std::snprintf(b,sizeof(b),"%s: %.1f GB FREE / %.1f GB TOTAL",label,
   double(freeB)/(1024.0*1024.0*1024.0),double(total)/(1024.0*1024.0*1024.0));
  return b;
 }
@@ -195,12 +194,13 @@ static void draw() {
    if(entries.empty()) drawPanelText("NO FOLDERS FOUND OR ACCESS IS UNAVAILABLE.",390);
    if(!selectedPath.empty()) drawPanelText(selectedPath,900);
   } else if(page==8) {
-   drawPanelText(spaceLine("APP DATA","/user/app"),370);
-   drawPanelText(spaceLine("USER DATA","/user/home"),430);
-   drawPanelText(spaceLine("USB 0","/mnt/usb0"),490);
-   drawPanelText(spaceLine("USB 1","/mnt/usb1"),550);
-   drawPanelText(spaceLine("SYSTEM","/system"),610);
-   drawPanelText("PRESS OPTIONS TO REFRESH STORAGE DATA.",760);
+   drawPanelText(spaceLine("APP SANDBOX","/"),370);
+   drawPanelText(gDataPath.empty()?"GAME VAULT DATA: APP DATA PATH UNAVAILABLE":spaceLine("GAME VAULT DATA",gDataPath.c_str()),430);
+   drawPanelText("USB 0: NOT EXPOSED TO HOMEbrew APP SANDBOX",510);
+   drawPanelText("USB 1: NOT EXPOSED TO HOMEbrew APP SANDBOX",570);
+   drawPanelText("SYSTEM STORAGE: RESTRICTED BY APP SANDBOX",630);
+   drawPanelText("CAPACITY SHOWN ONLY FOR FILESYSTEMS VISIBLE TO THIS APP.",740);
+   drawPanelText("VALUES UPDATE AUTOMATICALLY.",790);
   } else if(page==9) {
    drawPanelText("TITLE ID: GVLT00001",370);
    drawPanelText("VERSION: 0.3",430);
@@ -227,6 +227,8 @@ int main(int,char**) {
  if(!gSurface){SDL_DestroyWindow(gWindow);SDL_Quit();return 3;}
  gRenderer=SDL_CreateSoftwareRenderer(gSurface);
  if(!gRenderer){SDL_DestroyWindow(gWindow);SDL_Quit();return 4;}
+ char* prefPath=SDL_GetPrefPath("PS4DEV6969","PS4GameVault");
+ if(prefPath){gDataPath=prefPath;SDL_free(prefPath);}
  if(SDL_NumJoysticks()>0) gJoystick=SDL_JoystickOpen(0);
  while(running) {
   SDL_Event e;
