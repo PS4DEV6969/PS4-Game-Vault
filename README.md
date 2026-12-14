@@ -1,33 +1,38 @@
 # PS4 Game Vault
 
-PS4 Game Vault is a native SDL2 homebrew dashboard prototype for GoldHEN-enabled PS4 systems.
+PS4 Game Vault is a native SDL2 homebrew dashboard for GoldHEN-enabled PS4 systems.
 
-## Current build
+## Hardware test status
 
-The first PS4 package compiled successfully but crashed when tested on hardware. The runtime-fix branch switches to the software-surface rendering path used by the OpenOrbis SDL2 sample and builds/stages the required `libc.prx` and `libSceFios2.prx` modules. A new physical-console test is still required.
+<badge>PS4 boot confirmed</badge>
 
-The successful workflow run uploaded the artifact `PS4-Game-Vault-PS4-build`, containing:
+**Version 01.01 has been successfully installed and launched on a physical PS4.** The user confirmed that the dashboard appears on the console and that navigation works with both the D-pad and left analog stick.
+
+This is a real-console boot test, not a claim that every menu feature or every PS4 firmware configuration has been tested. In the tested 01.01 build, menu entries are still mostly a dashboard prototype; Cross-button actions for the modules are not yet enabled.
+
+The successful GitHub Actions build produced a package containing:
 - `IV0000-GVLT00001_00-PS4GAMEVAULT0001.pkg`
 - `eboot.bin`
 - `build/gamevault.elf`
 - `build/gamevault.oelf`
 
-The package and ELF were verified in the uploaded artifact. The application has **not yet been tested on the target PS4**, so console compatibility and runtime behavior are not claimed.
-
 ## Package identity
 
 - Display name: PS4 Game Vault
 - Title ID: `GVLT00001`
-- Version: `01.01` (runtime-fix candidate)
+- Hardware-tested version: `01.01`
+- Target environment tested: GoldHEN-enabled PS4
 
 ## Current application features
 
-- SDL2 fullscreen dashboard shell.
-- D-pad navigation and Cross/Circle controller actions.
-- Basic app-data free-space display where the SDL2 PS4 port supports the required path.
+- SDL2 fullscreen dashboard.
+- D-pad navigation.
+- Left analog stick navigation.
+- PS4 package builds through the repository's GitHub Actions workflow.
+- Software-surface rendering path for compatibility with the OpenOrbis SDL2 PS4 port.
 
-The menu entries for disc backup, installed-game backup, FPKG creation, package installation, updates/DLC, and save backup remain placeholders. They do not access or modify protected game/disc data. No retail game licenses are copied, altered, or generated.
+The Game Library, installed-game inventory, storage tools, and other interactive modules are being developed separately; do not assume they are present in the hardware-tested 01.01 package.
 
 ## Safety and scope
 
-Use only content you are authorized to back up. This project does not implement retail disc decryption, license handling, or retail-game repackaging. Keep ordinary console backups before testing homebrew.
+Use only content you are authorized to manage. This project does not implement retail disc decryption, retail-game license handling, or retail-game repackaging. Protected retail content and privileged system operations are outside the current implementation. Keep ordinary console backups before testing homebrew.
