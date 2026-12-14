@@ -1,25 +1,26 @@
-BUILD STATUS: VERSION 01.04 SOURCE UPDATED — BUILD VERIFICATION PENDING
+BUILD STATUS: VERSION 01.05 SOURCE UPDATED — BUILD VERIFICATION PENDING
 
 Version:
-- Package version: 01.04
-- Dashboard version: 0.5
+- Package version: 01.05
+- Dashboard version: 0.6
 - Title ID: GVLT00001
 
-Implemented in source:
-- D-pad and left-stick navigation.
-- Cross opens modules; Circle returns to the main menu.
-- Read-only folder-name inventory screens remain unchanged.
-- Storage Manager reports capacity for the filesystem root and Game Vault app-data filesystem when exposed by the PS4 app sandbox.
-- USB and protected system storage are clearly labeled as sandbox-restricted when not exposed to the app; they are not incorrectly reported as unmounted.
-- Storage values recalculate continuously while the Storage Manager screen is open.
-- PKG Installer remains removed; packages are installed manually through GoldHEN Package Installer.
+Changes:
+- Removed generic filesystem-root free-space reporting; it was not a reliable measure of PS4 game-storage capacity.
+- Storage Manager now measures only the size and file count of Game Vault's own app-data directory.
+- Clearly states that this app-data measurement is not total console storage or remaining free space.
+- USB and protected system storage remain identified as inaccessible to this app sandbox.
+- Options rescans Game Vault app-data usage.
+- Existing dashboard navigation and inventory modules are retained.
+- PKG Installer remains removed.
 
-Not implemented by design:
+Not implemented:
+- Console-wide storage capacity reporting via an unverified API.
 - Disc dumping/decryption, retail game copying, retail FPKG creation, or license handling.
 - Direct protected save-data access.
 - Update/DLC downloading or installation.
 
 Verification:
 - Version 01.01 successfully booted on the user's physical PS4; D-pad and left-stick navigation were confirmed.
-- Version 01.04 build and package verification is pending.
-- Version 01.04 physical PS4 testing is pending.
+- Version 01.05 build and package verification pending.
+- Version 01.05 physical PS4 testing pending.
