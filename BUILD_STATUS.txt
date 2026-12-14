@@ -1,22 +1,31 @@
-BUILD STATUS: PS4 ELF AND PKG BUILD SUCCESSFUL — CONSOLE TEST PENDING
+BUILD STATUS: FUNCTIONAL READ-ONLY DASHBOARD IMPLEMENTATION — BUILD VERIFICATION PENDING
 
-Verified on 2026-12-13:
-- GitHub Actions run completed successfully.
-- OpenOrbis PS4 Toolchain v0.5.4 and OpenOrbis SDL2 dependency downloaded.
-- PS4-target C++ compilation and linking completed.
-- eboot.bin generated.
-- Homebrew PKG created successfully.
-- Uploaded artifact contains:
-  - IV0000-GVLT00001_00-PS4GAMEVAULT0001.pkg
-  - eboot.bin
-  - build/gamevault.elf
-  - build/gamevault.oelf
+Version:
+- Package version: 01.02
+- Dashboard version: 0.3
+- Title ID: GVLT00001
 
-Not yet verified:
-- The application has not yet been installed or run on the target PS4.
-- Controller behavior, display behavior, and storage reporting still need console testing.
-- Disc backup, installed-game backup, FPKG creation, package installation, updates/DLC, and save backup remain placeholder menu entries.
+Implemented in source:
+- D-pad and left-stick navigation.
+- Cross opens modules; Circle returns to the main menu.
+- Game Library lists visible app directory names from /user/app and /system/app.
+- Installed Game Inventory lists visible app directory names only.
+- Updates and DLC inventory lists visible folder names under /user/patch and /user/addcont.
+- Storage Manager reports free and total filesystem space for common app, user, system, and USB mount paths when accessible.
+- Settings shows package and controller information.
+- Options refreshes the active inventory or storage view.
 
-Scope:
-- This is a homebrew dashboard prototype.
-- It does not implement retail disc decryption, license handling, or retail-game repackaging.
+Not implemented by design:
+- Disc dumping/decryption, retail game copying, retail FPKG creation, or license handling.
+- Package installation from inside Game Vault.
+- Direct protected save-data access.
+- Update/DLC downloading or installation.
+
+Safety:
+- Inventory screens read directory names only.
+- No retail game, disc, license, or protected save content is copied, modified, or decrypted.
+- Directory visibility depends on the console's mounts and permissions.
+
+Verification:
+- GitHub Actions build and package test is pending for this revision.
+- Physical PS4 testing is still required after the package is built.
