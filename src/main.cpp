@@ -168,8 +168,8 @@ static std::string formatBytes(unsigned long long bytes) {
  return b;
 }
 static void loadPage(int which) {
- page=which; listSelected=0; listOffset=0; entries.clear(); selectedPath.clear();
- if(page==8) refreshStorageUsage();
+ page=which; listSelected=0; listOffset=0; entries.clear(); entryLabels.clear(); selectedPath.clear();
+ if(page==8) { loadUsbDevices(); return; }
  switch(page) {
   case 1:
    scanDirectories("/user/app","APP ");
@@ -217,6 +217,10 @@ static void activate() {
  if((page==1||page==2||page==6)&&!entries.empty()) {
   selectedPath=entries[listSelected];
   statusLine="SELECTED "+selectedPath+" - INVENTORY ONLY.";
+ } else if(page==8&&!entries.empty()) {
+  std::string path=entries[listSelected];
+  if(usbAtRoot) loadUsbDirectory(path);
+  else { struct stat st; if(lstat(path.c_str(),&st)==0&&S_ISDIR(st.st_mode)) loadUsbDirectory(path); else statusLine="FILE: "+entryLabels[listSelected]+" (VIEW ONLY)."; }
  }
 }
 static void drawPanelText(const std::string& s,int y=330) { text(810,y,s,3,{215,228,245,255},1000); }
@@ -241,7 +245,7 @@ static void draw() {
   text(808,515,statusLine,3,{210,222,240,255},990);
   text(808,650,"SELECT A MENU ITEM WITH CROSS TO OPEN IT.",3,{255,204,110,255});
  } else {
-  const char* titles[]={"","GAME LIBRARY","INSTALLED GAME INVENTORY","DISC BACKUP","FPKG BUILDER","PKG INSTALLER","UPDATES AND DLC","SAVE BACKUP","STORAGE MANAGER","SETTINGS"};
+  const char* titles[]={"","GAME LIBRARY","INSTALLED GAME INVENTORY","DISC BACKUP","FPKG BUILDER","PKG INSTALLER","UPDATES AND DLC","SAVE BACKUP","USB MANAGER","SETTINGS"};
   text(808,258,titles[page],4,{245,248,255,255});
   rect(808,310,990,2,{38,73,115,255});
   if(page==1||page==2||page==6) {
@@ -266,7 +270,7 @@ static void draw() {
    drawPanelText(usbAtRoot?"PROBES /mnt/usb0 THROUGH /mnt/usb7":"X: OPEN FOLDER    CIRCLE: USB DEVICE LIST",900);
   } else if(page==9) {
    drawPanelText("TITLE ID: GVLT00001",370);
-   drawPanelText("VERSION: 0.5",430);
+   drawPanelText("VERSION: 0.6",430);
    drawPanelText(gJoystick?cleanName(SDL_JoystickName(gJoystick)):"CONTROLLER: SDL JOYSTICK NOT DETECTED",490);
    drawPanelText("VIDEO MODE: 1920 X 1080",550);
    drawPanelText("D-PAD AND LEFT STICK NAVIGATION ENABLED.",610);
