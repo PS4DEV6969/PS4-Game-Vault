@@ -40,3 +40,12 @@ GitHub Actions builds with OpenOrbis PS4 Toolchain v0.5.4 and OpenOrbis SDL2. A 
 - Display name: PS4 Game Vault
 - Title ID: `GVLT00001`
 - New revision package: `01.05`
+
+
+## Version 01.06 USB Manager
+- USB Manager probes /mnt/usb0 through /mnt/usb7 at runtime and lists only mount points that the application can open.
+- Displays filesystem capacity and available space when statvfs succeeds.
+- Cross opens a detected USB root or subfolder; directory entries and file names are shown read-only.
+- Circle returns from a folder to the USB device list, then to the dashboard.
+- Options refreshes the USB probe or current folder.
+- USB detection is subject to the PS4 firmware, mount state, and the app's actual filesystem permissions. A successful build does not prove USB access on-console; the 01.06 package must be tested with a USB drive connected.
