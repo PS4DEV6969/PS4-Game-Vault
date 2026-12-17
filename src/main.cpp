@@ -7,6 +7,8 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <sys/statvfs.h>
+#include <cerrno>
 
 static const int SW=1920, SH=1080;
 static SDL_Window* gWindow=nullptr;
@@ -17,6 +19,9 @@ static bool running=true, stickUp=false, stickDown=false;
 static int selected=0, page=0, listSelected=0, listOffset=0;
 static std::string statusLine="WELCOME. USE D-PAD OR LEFT STICK. PRESS X TO OPEN.";
 static std::vector<std::string> entries;
+static std::vector<std::string> entryLabels;
+static bool usbAtRoot=true;
+static std::string usbCurrentPath;
 static std::string selectedPath;
 static std::string gDataPath;
 static unsigned long long gDataUsedBytes=0;
@@ -24,7 +29,7 @@ static unsigned long long gDataFileCount=0;
 
 static const char* menuItems[]={
  "GAME LIBRARY","DISC BACKUP","INSTALLED GAME BACKUP","FPKG BUILDER",
- "UPDATES AND DLC","SAVE BACKUP","STORAGE MANAGER","SETTINGS"
+ "UPDATES AND DLC","SAVE BACKUP","USB MANAGER","SETTINGS"
 };
 static const int MENU_COUNT=sizeof(menuItems)/sizeof(menuItems[0]);
 
@@ -98,6 +103,42 @@ static void scanDirectories(const char* path,const char* prefix) {
  }
  closedir(d);
 }
+static void loadUsbDirectory(const std::string& path) {
+ entries.clear(); entryLabels.clear(); listSelected=0; listOffset=0;
+ DIR* d=opendir(path.c_str());
+ if(!d) { statusLine="USB PATH CANNOT BE OPENED: "+path; return; }
+ struct dirent* ent;
+ while((ent=readdir(d))!=nullptr && entries.size()<80) {
+  if(!strcmp(ent->d_name,".")||!strcmp(ent->d_name,"..")) continue;
+  std::string full=path+"/"+ent->d_name;
+  struct stat st;
+  if(lstat(full.c_str(),&st)!=0) continue;
+  entries.push_back(full);
+  entryLabels.push_back(std::string(S_ISDIR(st.st_mode)?"[DIR] ":"[FILE] ")+cleanName(ent->d_name));
+ }
+ closedir(d);
+ usbCurrentPath=path; usbAtRoot=false;
+ statusLine="BROWSING "+path+" - "+std::to_string(entries.size())+" ITEMS VISIBLE.";
+}
+static void loadUsbDevices() {
+ entries.clear(); entryLabels.clear(); usbAtRoot=true; usbCurrentPath.clear();
+ for(int i=0;i<8;++i) {
+  std::string path="/mnt/usb"+std::to_string(i);
+  DIR* d=opendir(path.c_str());
+  if(!d) continue;
+  closedir(d);
+  struct statvfs fs;
+  char label[256];
+  if(statvfs(path.c_str(),&fs)==0) {
+   unsigned long long total=(unsigned long long)fs.f_blocks*(unsigned long long)fs.f_frsize;
+   unsigned long long freeb=(unsigned long long)fs.f_bavail*(unsigned long long)fs.f_frsize;
+   std::snprintf(label,sizeof(label),"USB %d  %s FREE / %s TOTAL",i,formatBytes(freeb).c_str(),formatBytes(total).c_str());
+  } else std::snprintf(label,sizeof(label),"USB %d  CONNECTED - CAPACITY UNAVAILABLE",i);
+  entries.push_back(path); entryLabels.push_back(label);
+ }
+ if(entries.empty()) statusLine="NO USB MOUNT IS READABLE. CHECK CONNECTION OR PS4 APP SANDBOX PERMISSIONS.";
+ else statusLine=std::to_string(entries.size())+" USB DEVICE(S) READABLE. PRESS X TO BROWSE.";
+}
 static void measureDirectory(const char* path,unsigned depth) {
  if(!path || depth>16 || gDataFileCount>=10000) return;
  DIR* d=opendir(path);
@@ -155,11 +196,11 @@ static void chooseMenu() {
   case 3: page=4; statusLine="RETAIL FPKG CREATION IS NOT SUPPORTED. NO LICENSES ARE READ OR CREATED."; break;
   case 4: loadPage(6); break;
   case 5: page=7; statusLine="SAVE EXPORT IS NOT IMPLEMENTED. USE PS4 SETTINGS TO EXPORT YOUR SAVES."; break;
-  case 6: page=8; statusLine="STORAGE INFORMATION REFRESHED."; break;
+  case 6: loadPage(8); break;
   case 7: page=9; statusLine="SETTINGS AND CONTROLLER STATUS."; break;
  }
 }
-static void back() { page=0; entries.clear(); selectedPath.clear(); statusLine="MAIN MENU. SELECT A MODULE WITH CROSS."; }
+static void back() { if(page==8&&!usbAtRoot) { loadUsbDevices(); return; } page=0; entries.clear(); entryLabels.clear(); selectedPath.clear(); statusLine="MAIN MENU. SELECT A MODULE WITH CROSS."; }
 static void move(int delta) {
  if(page==0) { selected=(selected+MENU_COUNT+delta)%MENU_COUNT; }
  else if(!entries.empty()) {
@@ -213,14 +254,15 @@ static void draw() {
    if(entries.empty()) drawPanelText("NO FOLDERS FOUND OR ACCESS IS UNAVAILABLE.",390);
    if(!selectedPath.empty()) drawPanelText(selectedPath,900);
   } else if(page==8) {
-   drawPanelText("CONSOLE FREE SPACE: NOT AVAILABLE FROM THIS APP.",370);
-   drawPanelText(gDataPath.empty()?"GAME VAULT DATA: APP DATA PATH UNAVAILABLE":"GAME VAULT DATA USED: "+formatBytes(gDataUsedBytes),440);
-   char countText[96]; std::snprintf(countText,sizeof(countText),"FILES IN GAME VAULT DATA: %llu",gDataFileCount);
-   drawPanelText(countText,500);
-   drawPanelText("THIS IS GAME VAULT APP DATA ONLY - NOT CONSOLE STORAGE.",590);
-   drawPanelText("USB 0 / USB 1: NOT EXPOSED TO THIS HOMEBREW APP.",680);
-   drawPanelText("SYSTEM STORAGE: PROTECTED BY THE PS4 APP SANDBOX.",750);
-   drawPanelText("PRESS OPTIONS TO RESCAN GAME VAULT DATA.",830);
+   drawPanelText(usbAtRoot?"CONNECTED USB DEVICES - LIVE MOUNT CHECK":"USB CONTENTS - "+usbCurrentPath,350);
+   int shown=0;
+   for(int i=listOffset;i<(int)entries.size()&&shown<12;++i,++shown) {
+    int y=410+shown*43;
+    if(i==listSelected) rect(798,y-7,1010,36,{23,65,100,255});
+    text(820,y,entryLabels[i],3,i==listSelected?SDL_Color{255,255,255,255}:SDL_Color{175,195,220,255});
+   }
+   if(entries.empty()) drawPanelText(usbAtRoot?"NO READABLE USB DEVICES FOUND.":"THIS FOLDER IS EMPTY OR CANNOT BE READ.",450);
+   drawPanelText(usbAtRoot?"PROBES /mnt/usb0 THROUGH /mnt/usb7":"X: OPEN FOLDER    CIRCLE: USB DEVICE LIST",900);
   } else if(page==9) {
    drawPanelText("TITLE ID: GVLT00001",370);
    drawPanelText("VERSION: 0.5",430);
@@ -260,7 +302,7 @@ int main(int,char**) {
      case SDLK_DOWN: case SDLK_s: move(1); break;
      case SDLK_RETURN: case SDLK_x: activate(); break;
      case SDLK_ESCAPE: case SDLK_BACKSPACE: back(); break;
-     case SDLK_F5: case SDLK_F6: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) { refreshStorageUsage(); statusLine="GAME VAULT APP DATA RESCANNED."; } break;
+     case SDLK_F5: case SDLK_F6: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) { if(usbAtRoot) loadUsbDevices(); else loadUsbDirectory(usbCurrentPath); } break;
      default: break;
     }
    }
@@ -268,7 +310,7 @@ int main(int,char**) {
     switch(e.jbutton.button) {
      case 0: activate(); break;
      case 1: back(); break;
-     case 9: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) { refreshStorageUsage(); statusLine="GAME VAULT APP DATA RESCANNED."; } break;
+     case 9: statusLine="REFRESHED."; if(page==1||page==2||page==6) loadPage(page); else if(page==8) { if(usbAtRoot) loadUsbDevices(); else loadUsbDirectory(usbCurrentPath); } break;
      default: break;
     }
    }
