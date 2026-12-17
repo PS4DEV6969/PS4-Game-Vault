@@ -103,6 +103,7 @@ static void scanDirectories(const char* path,const char* prefix) {
  }
  closedir(d);
 }
+static std::string formatBytes(unsigned long long bytes);
 static void loadUsbDirectory(const std::string& path) {
  entries.clear(); entryLabels.clear(); listSelected=0; listOffset=0;
  DIR* d=opendir(path.c_str());
@@ -223,7 +224,7 @@ static void draw() {
  SDL_SetRenderDrawColor(gRenderer,8,12,24,255); SDL_RenderClear(gRenderer);
  rect(0,0,SW,112,{13,24,48,255});
  text(72,34,"PS4 GAME VAULT",6,{235,244,255,255});
- text(74,132,"HOMEBREW DASHBOARD / VERSION 0.5",3,{105,190,255,255});
+ text(74,132,"HOMEBREW DASHBOARD / VERSION 0.6",3,{105,190,255,255});
  rect(64,194,1792,2,{38,73,115,255});
  rect(64,226,650,760,{15,25,45,255});
  for(int i=0;i<MENU_COUNT;++i) {
